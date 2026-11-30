@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>여행 QR 패스</title>
+<meta name="theme-color" content="#0a5f7a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="여행 패스">
+<meta name="description" content="항공권·eSIM·숙소·투어 QR을 날짜별로 모아 두는 여행 지갑">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script id="state" type="application/json">{"trip":{"name":"푸꾸옥","sub":"우리 신혼여행","start":"2026-12-06","end":"2026-12-11"},"items":[
+{"id":"a1","cat":"esim","title":"eSIM","sub":"베트남 데이터 · 출국 전 설치","date":"2026-12-06","time":"","img":"","code":"","memo":""},
+{"id":"a2","cat":"flight","title":"출국 항공권","sub":"인천 → 푸꾸옥","date":"2026-12-06","time":"","img":"","code":"","memo":""},
+{"id":"a3","cat":"hotel","title":"인터컨티넨탈","sub":"체크인 바우처","date":"2026-12-06","time":"15:00","img":"","code":"","memo":""},
+{"id":"a4","cat":"car","title":"도깨비 차량","sub":"픽업 예약 확인","date":"2026-12-07","time":"","img":"","code":"","memo":""},
+{"id":"a5","cat":"ticket","title":"빈펄 사파리","sub":"입장권","date":"2026-12-08","time":"","img":"","code":"","memo":""},
+{"id":"a6","cat":"flight","title":"귀국 항공권","sub":"푸꾸옥 → 인천","date":"2026-12-11","time":"","img":"","code":"","memo":""}
+]}</script>
+<style>
+/* VOICE: 다정하고 가볍게, 여행 지갑처럼 바로 꺼내 쓰는 톤
+   IDEA: 탑승권 지갑 — 날짜가 되면 절취선이 열리는 티켓 카드
+   PICTURE: 상단 푸꾸옥 노을 바다 + 카드 2열 그리드가 곧 본문
+   COLOUR and TYPE: 바다색 #0a5f7a 주색, 모래빛 흰 바탕, 노을 코랄 #ff6b4a 포인트 / Noto Sans KR
+   LAYOUT: 모바일 우선, 2열 카드, 탭하면 전체화면 QR */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f9fa,#0c1a20);--card:light-dark(#fff,#132a33);--ink:light-dark(#0f2730,#e8f2f5);
+--mute:light-dark(#5f7780,#8fa9b2);--sea:#0a5f7a;--sea2:light-dark(#d9eef4,#173c48);--coral:#ff6b4a;--line:light-dark(#e2eaed,#20414c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+.hero{position:relative;background:var(--sea);color:#fff;overflow:hidden}
+.hero svg{display:block;width:100%;height:150px}
+.hero .txt{position:absolute;left:max(5vw,18px);right:max(5vw,18px);top:18px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.hero h1{margin:0;font-size:30px;line-height:1.05;font-weight:800}
+.hero p{margin:6px 0 0;font-size:14px;opacity:.9}
+.dday{background:#fff;color:var(--sea);border-radius:999px;padding:6px 12px;font-weight:800;font-size:15px;white-space:nowrap}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px max(5vw,16px) 6px;max-width:760px;margin:0 auto}
+.bar h2{margin:0;font-size:18px}
+.bar{flex-wrap:wrap}.bar .r{display:flex;gap:8px;flex-wrap:wrap}.ex{display:none}.editing-bar .ex{display:inline-block}
+.btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--sea);border-color:var(--sea);color:#fff}
+.btn.dan{color:#d33a1f}
+.btn:focus-visible,.card:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:8px max(5vw,16px) 28px;max-width:760px;margin:0 auto}
+.card{position:relative;text-align:left;border:0;border-radius:18px;background:var(--card);padding:14px 14px 12px;cursor:pointer;box-shadow:0 1px 0 var(--line),0 6px 18px rgb(10 60 80/.08);display:flex;flex-direction:column;gap:6px;min-height:150px;transition:transform .15s}
+.card:active{transform:scale(.97)}
+.card .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--sea2);color:var(--sea)}
+:root[data-theme=dark] .card .ic{color:#7fd0e6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .card .ic{color:#7fd0e6}}
+.card .ic svg{width:22px;height:22px}
+.card b{font-size:16px;line-height:1.25}
+.card .s{font-size:13px;color:var(--mute);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card .ft{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:6px;padding-top:8px;border-top:1.5px dashed var(--line);font-size:13px}
+.card .dt{color:var(--mute);white-space:nowrap}
+.pill{border-radius:999px;padding:2px 9px;font-weight:700;font-size:13px;white-space:nowrap}
+.on .pill{background:var(--coral);color:#fff}
+.off{opacity:.62}
+.off .pill{background:var(--sea2);color:var(--mute)}
+.empty .pill{background:transparent;border:1px dashed var(--mute);color:var(--mute)}
+.card.today{box-shadow:0 0 0 2px var(--coral),0 6px 18px rgb(255 107 74/.18)}
+.hd{position:absolute;top:6px;right:6px;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--mute);touch-action:none;cursor:grab}
+.hd svg{width:22px;height:22px}
+.editing .card:not(.add){box-shadow:0 0 0 1.5px var(--line),0 6px 18px rgb(10 60 80/.08)}
+.card.dragging{opacity:.55;transform:scale(1.04);box-shadow:0 0 0 2px var(--sea),0 14px 30px rgb(10 60 80/.25);cursor:grabbing}
+.card .pen{font-size:12px;color:var(--sea);font-weight:700}
+.add{border:2px dashed var(--line);background:transparent;box-shadow:none;align-items:center;justify-content:center;color:var(--mute);font-weight:600}
+.note{max-width:760px;margin:0 auto;padding:0 max(5vw,16px) 32px;font-size:13px;color:var(--mute)}
+/* overlay */
+.ov{position:fixed;inset:0;z-index:10;display:none;background:rgb(5 25 32/.6);align-items:flex-end;justify-content:center}
+.ov.show{display:flex}
+.sheet{width:100%;max-width:520px;max-height:92vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.qr{background:#fff;color:#111;max-width:520px;width:100%;min-height:100%;display:flex;flex-direction:column;align-items:center;padding:22px 18px calc(22px + env(safe-area-inset-bottom));gap:12px;overflow:auto}
+.ov.full{align-items:stretch;background:#fff}
+.qr h3{margin:4px 0 0;font-size:24px;text-align:center}
+.qr .s{color:#556;font-size:15px;text-align:center}
+.qr .box{width:min(84vw,380px);aspect-ratio:1/1;display:grid;place-items:center;border-radius:16px;border:1px solid #e5e5e5;padding:10px;background:#fff}
+.qr .box img{max-width:100%;max-height:100%;object-fit:contain}
+.qr .box canvas,.qr .box>div img{width:100%!important;height:auto!important}
+.qr .code{font-size:18px;font-weight:800;letter-spacing:.04em;word-break:break-all;text-align:center}
+.qr .memo{font-size:14px;color:#445;white-space:pre-wrap;text-align:center}
+.qr .tip{font-size:13px;color:#889}
+.qr a{color:var(--sea);font-weight:700;word-break:break-all}
+.qr .btn{background:#fff;color:#111;border-color:#ddd}
+.lock{text-align:center;padding:10px 0}
+.lock .big{font-size:42px;font-weight:800;color:var(--sea);line-height:1.1}
+.f{display:grid;gap:12px}
+.f label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
+.f input,.f select,.f textarea{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg)}
+.f textarea{min-height:70px;resize:vertical}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.prev{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
+.prev img{width:64px;height:64px;object-fit:contain;background:#fff;border-radius:8px;border:1px solid var(--line)}
+.acts{display:flex;gap:8px;justify-content:space-between;margin-top:6px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.toast{transition:none}}
+@media(min-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="hero">
+<svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a5f7a"/><stop offset=".55" stop-color="#3e8fa6"/><stop offset="1" stop-color="#ffb48a"/></linearGradient>
+<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b7d97"/><stop offset="1" stop-color="#0a5f7a"/></linearGradient></defs>
+<rect width="400" height="150" fill="url(#sky)"/>
+<circle cx="300" cy="112" r="22" fill="#ff6b4a"/><circle cx="300" cy="112" r="32" fill="#ff6b4a" opacity=".18"/>
+<path d="M210 116 Q240 92 262 104 Q282 90 312 108 Q336 98 360 116Z" fill="#0b4a5c"/>
+<rect y="114" width="400" height="36" fill="url(#sea)"/>
+<g stroke="#ffd2bd" stroke-linecap="round" opacity=".8"><path d="M276 122h48" stroke-width="2"/><path d="M284 129h32" stroke-width="2"/><path d="M292 136h16" stroke-width="2"/></g>
+<g stroke="#fff" stroke-width="1.3" fill="none" opacity=".35"><path d="M20 128q10-4 20 0t20 0"/><path d="M110 140q10-4 20 0t20 0"/><path d="M350 140q10-4 20 0"/></g>
+</svg>
+<div class="txt"><div><h1 id="tName"></h1><p id="tSub"></p></div><span class="dday" id="dday"></span></div>
+</header>
+
+<div class="bar"><h2 id="headline">여행 패스</h2><div class="r"><button class="btn ex" id="tripBtn" type="button">여행 정보</button><button class="btn ex" id="bkBtn" type="button">백업 저장</button><button class="btn ex" id="rsBtn" type="button">불러오기</button><input type="file" id="rsFile" accept="application/json,.json" hidden><button class="btn" id="editBtn" type="button">편집</button></div></div>
+<main class="grid" id="grid"></main>
+<p class="note" id="note">날짜가 된 카드는 코랄색으로 열려요. 탭하면 QR이 화면 가득 떠요. <b>편집</b>에서 여행 이름·날짜와 카드를 바꾸고 예약 QR을 올려 두세요. 모든 정보는 이 폰 안에만 저장돼요.</p>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const LS='phuquoc-pass-v1';
+let S=JSON.parse(document.getElementById('state').textContent);
+let local=false;
+try{const l=localStorage.getItem(LS);if(l)S=JSON.parse(l)}catch(e){}
+let editing=false,dragId=null,moved=false,justDragged=false;
+const NOTE=document.getElementById('note').innerHTML;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS={esim:'eSIM',flight:'항공권',hotel:'숙소',car:'차량/픽업',ticket:'입장권/투어',etc:'기타'};
+const ICON={
+esim:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><rect x="9" y="11" width="6" height="6" rx="1"/><path d="M9 6h6"/>',
+flight:'<path d="M2.5 13.5 21 7.5c.8-.3 1.3.8.6 1.3L9 17l-3.5.5-1-2.5z"/><path d="M8 10.5 5 6l2-.6 6 3.3"/>',
+hotel:'<path d="M3 20V6M3 13h18v7M3 16h18"/><circle cx="7.5" cy="10" r="1.6"/><path d="M11 13V9.5h7a3 3 0 0 1 3 3V13"/>',
+car:'<path d="M4 16v-4l2-5h12l2 5v4z"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/><path d="M4 12h16"/>',
+ticket:'<path d="M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3z"/><path d="M14 5v2M14 10v2M14 15v1"/>',
+etc:'<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>'};
+const svg=c=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">'+(ICON[c]||ICON.etc)+'</svg>';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const days=d=>Math.round((new Date(d+'T00:00')-new Date(today()+'T00:00'))/864e5);
+const W='일월화수목금토';
+const fmt=d=>{if(!d)return'언제든';const x=new Date(d+'T00:00');return(x.getMonth()+1)+'.'+x.getDate()+' ('+W[x.getDay()]+')'};
+const isOpen=it=>!it.date||days(it.date)<=0;
+const has=it=>!!(it.img||it.code);
+const sorted=()=>[...S.items].sort((a,b)=>(a.date||'0').localeCompare(b.date||'0')||(a.time||'').localeCompare(b.time||''));
+
+function render(){
+  const T=S.trip||(S.trip={name:'우리 여행',sub:'',start:'',end:''});
+  $('tName').textContent=T.name||'우리 여행';
+  const md=d=>{const x=new Date(d+'T00:00');return(x.getMonth()+1)+'월 '+x.getDate()+'일'};
+  $('tSub').textContent=[T.start?md(T.start)+(T.end?' – '+md(T.end):''):'',T.sub].filter(Boolean).join(' · ');
+  document.title=(T.name||'여행')+' QR 패스';
+  document.querySelector('.bar').classList.toggle('editing-bar',editing);
+  const n=T.start?days(T.start):1,e=T.end?days(T.end):n;
+  $('dday').textContent=!T.start?'':n>0?'D-'+n:e>=0?'여행 '+(1-n)+'일차':'다녀왔어요';
+  $('dday').style.display=T.start?'':'none';
+  $('editBtn').textContent=editing?'완료':'편집';
+  $('editBtn').classList.toggle('pri',editing);
+  $('headline').textContent=editing?'카드 편집':'여행 패스';
+  $('grid').classList.toggle('editing',editing);
+  $('note').innerHTML=editing?'오른쪽 위 <b>⋮⋮ 손잡이</b>를 잡고 끌면 순서가 바뀌어요. 카드를 누르면 <b>이름·설명·날짜·QR</b>을 고칠 수 있어요.':NOTE;
+  $('grid').innerHTML=S.items.map(it=>{
+    const open=isOpen(it),d=it.date?days(it.date):0;
+    const st=editing?'수정':!has(it)?'QR 없음':open?'열림':'D-'+d;
+    const cls=editing?'on':!has(it)?'empty':open?'on':'off';
+    return '<button class="card '+cls+(it.date&&d===0&&!editing?' today':'')+(dragId===it.id?' dragging':'')+'" data-id="'+esc(it.id)+'" type="button">'+
+      (editing?'<span class="hd" data-drag aria-label="끌어서 순서 바꾸기"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>':'')+
+      '<span class="ic">'+svg(it.cat)+'</span><b>'+esc(it.title)+'</b><span class="s">'+esc(it.sub)+'</span>'+(editing?'<span class="pen">눌러서 이름·내용 수정</span>':'')+
+      '<span class="ft"><span class="dt">'+esc(fmt(it.date))+(it.time?' '+esc(it.time):'')+'</span><span class="pill">'+esc(st)+'</span></span></button>';
+  }).join('')+(editing?'<button class="card add" id="addBtn" type="button">+ 카드 추가</button>':'');
+}
+
+function close(){const o=$('ov');o.className='ov';o.innerHTML='';document.body.style.overflow=''}
+function openOv(html,full){const o=$('ov');o.innerHTML=html;o.className='ov show'+(full?' full':'');document.body.style.overflow='hidden'}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)}
+
+function showQR(it,force){
+  if(!has(it)){openOv('<div class="sheet"><div class="lock"><div class="big">QR 없음</div><p>'+esc(it.title)+'에 아직 QR이 없어요.<br>예약 메일의 QR 캡처를 올려 두세요.</p></div><div class="acts"><button class="btn" data-x="close">닫기</button><button class="btn pri" data-x="edit">QR 올리기</button></div></div>');return}
+  if(!isOpen(it)&&!force){
+    openOv('<div class="sheet"><div class="lock"><div class="big">D-'+days(it.date)+'</div><p><b>'+esc(it.title)+'</b>은 '+esc(fmt(it.date))+'에 열려요.</p></div><div class="acts"><button class="btn" data-x="close">닫기</button><button class="btn" data-x="force">그래도 보기</button></div></div>');return}
+  const link=/^https:\/\//i.test(it.code)?it.code:'';
+  openOv('<div class="qr"><h3>'+esc(it.title)+'</h3><div class="s">'+esc(it.sub)+' · '+esc(fmt(it.date))+(it.time?' '+esc(it.time):'')+'</div>'+
+    '<div class="box" id="qrbox"></div>'+(it.code&&!link?'<div class="code">'+esc(it.code)+'</div>':'')+
+    (link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">링크 열기</a>':'')+
+    (it.memo?'<div class="memo">'+esc(it.memo)+'</div>':'')+
+    '<div class="tip">화면 밝기를 올리면 더 잘 찍혀요</div><button class="btn" data-x="close" style="width:100%;max-width:380px">닫기</button></div>',true);
+  const box=$('qrbox');
+  if(it.img){const im=new Image();im.alt=it.title+' QR';im.src=it.img;box.appendChild(im)}
+  else if(window.QRCode){new QRCode(box,{text:it.code,width:340,height:340,correctLevel:QRCode.CorrectLevel.M})}
+  else box.textContent=it.code;
+  cur=it;
+}
+
+let cur=null,draft=null;
+function editForm(it){
+  draft=JSON.parse(JSON.stringify(it));cur=it;
+  const isNew=!S.items.some(x=>x.id===it.id);
+  openOv('<form class="sheet f" id="ef"><h3 style="margin:0">'+(isNew?'카드 추가':'카드 수정')+'</h3>'+
+  '<label>카드 이름<input id="fTitle" required maxlength="30" value="'+esc(it.title)+'" placeholder="예: 출국 비엣젯 VJ975"></label>'+
+  '<label>종류 (아이콘)<select id="fCat">'+Object.entries(CATS).map(([k,v])=>'<option value="'+k+'"'+(k===it.cat?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+  '<label>설명<input id="fSub" maxlength="60" value="'+esc(it.sub)+'" placeholder="예: 인천 → 푸꾸옥 09:40"></label>'+
+  '<div class="row2"><label>열리는 날<input type="date" id="fDate" value="'+esc(it.date)+'"></label><label>시간<input type="time" id="fTime" value="'+esc(it.time)+'"></label></div>'+
+  '<label>QR 이미지 (예약 메일 캡처)<input type="file" id="fImg" accept="image/*"></label>'+
+  '<div class="prev" id="prev">'+(it.img?'<img src="" alt="" id="pimg"><button class="btn" type="button" data-x="rmimg">이미지 빼기</button>':'아직 이미지 없음')+'</div>'+
+  '<label>또는 예약번호 / 링크 (이미지가 없으면 QR로 만들어 줘요)<input id="fCode" maxlength="400" value="'+esc(it.code)+'" placeholder="예: ABC123 또는 https://…"></label>'+
+  '<label>메모<textarea id="fMemo" maxlength="300" placeholder="예: 3번 게이트, 여권 지참">'+esc(it.memo)+'</textarea></label>'+
+  '<div class="acts">'+(isNew?'<span></span>':'<button class="btn dan" type="button" data-x="del">삭제</button>')+
+  '<span style="display:flex;gap:8px"><button class="btn" type="button" data-x="close">취소</button><button class="btn pri" type="submit">저장</button></span></div></form>');
+  if(it.img)$('pimg').src=it.img;
+  $('fImg').addEventListener('change',async e=>{
+    const f=e.target.files[0];if(!f)return;
+    try{draft.img=await shrink(f);$('prev').innerHTML='<img alt="" id="pimg"> 새 이미지';$('pimg').src=draft.img}catch(er){toast('이미지를 못 읽었어요')}
+  });
+  $('ef').addEventListener('submit',ev=>{ev.preventDefault();
+    Object.assign(draft,{cat:$('fCat').value,title:$('fTitle').value.trim()||'카드',sub:$('fSub').value.trim(),date:$('fDate').value,time:$('fTime').value,code:$('fCode').value.trim(),memo:$('fMemo').value.trim()});
+    const i=S.items.findIndex(x=>x.id===draft.id);if(i<0)S.items.push(draft);else S.items[i]=draft;
+    close();render();save();
+  });
+}
+
+function shrink(file){return new Promise((res,rej)=>{
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const m=1100,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');
+    c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.88))};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+
+let saving=null;
+function save(){clearTimeout(saving);saving=setTimeout(doSave,400)}
+function doSave(){
+  try{localStorage.setItem(LS,JSON.stringify(S));toast('저장했어요')}
+  catch(e){toast('저장 공간이 부족해요 · QR 이미지를 줄여 주세요')}
+}
+function tripForm(){
+  const T=S.trip;
+  openOv('<form class="sheet f" id="tf"><h3 style="margin:0">여행 정보</h3>'+
+  '<label>여행 이름<input id="tN" maxlength="20" value="'+esc(T.name)+'" placeholder="예: 푸꾸옥"></label>'+
+  '<label>한 줄 설명<input id="tS" maxlength="30" value="'+esc(T.sub)+'" placeholder="예: 우리 신혼여행"></label>'+
+  '<div class="row2"><label>출발일<input type="date" id="tA" value="'+esc(T.start)+'"></label><label>도착일<input type="date" id="tB" value="'+esc(T.end)+'"></label></div>'+
+  '<div class="acts"><span></span><span style="display:flex;gap:8px"><button class="btn" type="button" data-x="close">취소</button><button class="btn pri" type="submit">저장</button></span></div></form>');
+  $('tf').addEventListener('submit',ev=>{ev.preventDefault();
+    S.trip={name:$('tN').value.trim(),sub:$('tS').value.trim(),start:$('tA').value,end:$('tB').value};close();render();save()});
+}
+const okD=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
+$('tripBtn').addEventListener('click',tripForm);
+$('bkBtn').addEventListener('click',()=>{
+  const bl=new Blob([JSON.stringify(S)],{type:'application/json'}),u=URL.createObjectURL(bl),a=document.createElement('a');
+  a.href=u;a.download='travel-pass-backup.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+  toast('백업 파일을 저장했어요');
+});
+$('rsBtn').addEventListener('click',()=>$('rsFile').click());
+$('rsFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items))throw 0;
+    const items=d.items.map(x=>({id:String(x.id||'c'+Math.random().toString(36).slice(2)),cat:CATS[x.cat]?x.cat:'etc',title:String(x.title||''),sub:String(x.sub||''),date:okD(x.date),time:/^\d{2}:\d{2}$/.test(x.time)?x.time:'',img:/^data:image\//.test(x.img)?x.img:'',code:String(x.code||''),memo:String(x.memo||'')}));
+    const t=d.trip||{};S={trip:{name:String(t.name||''),sub:String(t.sub||''),start:okD(t.start),end:okD(t.end)},items};
+    render();doSave();toast('백업을 불러왔어요')}
+  catch(er){toast('백업 파일을 읽지 못했어요')}
+  e.target.value='';
+});
+$('editBtn').addEventListener('click',()=>{editing=!editing;render()});
+$('grid').addEventListener('pointerdown',e=>{
+  const h=e.target.closest('[data-drag]');if(!h||!editing)return;
+  e.preventDefault();dragId=h.closest('.card').dataset.id;moved=false;render();
+});
+document.addEventListener('pointermove',e=>{
+  if(!dragId)return;e.preventDefault();
+  const el=document.elementFromPoint(e.clientX,e.clientY);const c=el&&el.closest('.card[data-id]');
+  if(!c||c.dataset.id===dragId)return;
+  const from=S.items.findIndex(x=>x.id===dragId),to=S.items.findIndex(x=>x.id===c.dataset.id);
+  if(from<0||to<0)return;
+  const [m]=S.items.splice(from,1);S.items.splice(to,0,m);moved=true;render();
+},{passive:false});
+const endDrag=()=>{if(!dragId)return;dragId=null;justDragged=true;setTimeout(()=>justDragged=false,300);render();if(moved){save()}};
+document.addEventListener('pointerup',endDrag);
+document.addEventListener('pointercancel',endDrag);
+$('grid').addEventListener('click',e=>{
+  if(justDragged||e.target.closest('[data-drag]'))return;
+  if(e.target.closest('#addBtn')){editForm({id:'c'+Date.now().toString(36),cat:'etc',title:'',sub:'',date:'',time:'',img:'',code:'',memo:''});return}
+  const c=e.target.closest('.card');if(!c)return;
+  const it=S.items.find(x=>x.id===c.dataset.id);if(!it)return;
+  editing?editForm(it):showQR(it,false);
+});
+$('ov').addEventListener('click',e=>{
+  if(e.target===$('ov')){close();return}
+  const x=e.target.closest('[data-x]');if(!x)return;const a=x.dataset.x;
+  if(a==='close')close();
+  else if(a==='force'){const it=cur;close();showQR(it,true)}
+  else if(a==='edit'){const it=cur;close();editForm(it)}
+  else if(a==='rmimg'){draft.img='';$('prev').textContent='이미지 뺌 (저장하면 적용)'}
+  else if(a==='del'){S.items=S.items.filter(i=>i.id!==draft.id);close();render();save()}
+});
+$('grid').addEventListener('pointerdown',e=>{const c=e.target.closest('.card');if(c)cur=S.items.find(x=>x.id===c.dataset.id)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+render();
+}
+</script>
+</body>
+</html>
